@@ -3,6 +3,7 @@ package com.bdis.modules.collection.service.impl;
 import com.bdis.common.exception.BusinessException;
 import com.bdis.modules.collection.constant.HerbBatchImageStatusConstants;
 import com.bdis.modules.collection.constant.HerbBatchStatusConstants;
+import com.bdis.modules.collection.util.HerbBatchStatusFlowUtils;
 import com.bdis.modules.collection.constant.HerbQualityLevelConstants;
 import com.bdis.modules.collection.dto.HerbBatchConfirmRequest;
 import com.bdis.modules.collection.dto.HerbBatchImageQueryRequest;
@@ -99,6 +100,10 @@ public class HerbBatchSummaryServiceImpl implements HerbBatchSummaryService {
         if (HerbBatchStatusConstants.ARCHIVED.equals(batch.getBatchStatus())
                 || HerbBatchStatusConstants.CANCELLED.equals(batch.getBatchStatus())) {
             throw new BusinessException("Archived or cancelled batch cannot confirm summary");
+        }
+        if (!HerbBatchStatusFlowUtils.canTransition(
+                batch.getBatchStatus(), HerbBatchStatusConstants.CONFIRMED)) {
+            throw new BusinessException("Batch must enter review workflow before confirmation");
         }
         if (request == null) {
             throw new BusinessException("Confirm request is required");

@@ -81,6 +81,27 @@ class HerbSpeciesServiceTest {
     }
 
     @Test
+    void rejectReservedHerbCodeAtInsert() {
+        HerbSpeciesCreateRequest request = new HerbSpeciesCreateRequest();
+        request.setHerbName("Huanglian");
+        request.setHerbCode("HL");
+        when(herbSpeciesMapper.insertSpecies(any(HerbEntity.class)))
+                .thenThrow(new org.springframework.dao.DuplicateKeyException("uk_herb_species_herb_no"));
+        assertThatThrownBy(() -> herbSpeciesService.create(request))
+                .isInstanceOf(BusinessException.class).hasMessageContaining("Herb code already exists");
+    }
+
+    @Test
+    void rejectLongHerbCodeBeforeInsert() {
+        HerbSpeciesCreateRequest request = new HerbSpeciesCreateRequest();
+        request.setHerbName("Huanglian");
+        request.setHerbCode("x".repeat(51));
+        assertThatThrownBy(() -> herbSpeciesService.create(request))
+                .isInstanceOf(BusinessException.class).hasMessageContaining("50");
+        verify(herbSpeciesMapper, org.mockito.Mockito.never()).insertSpecies(any(HerbEntity.class));
+    }
+
+    @Test
     void createSpeciesRejectsDuplicateHerbCode() {
         HerbSpeciesCreateRequest request = new HerbSpeciesCreateRequest();
         request.setHerbCode("HERB_HUANGLIAN");

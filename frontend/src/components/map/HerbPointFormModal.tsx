@@ -132,16 +132,22 @@ export function HerbPointFormModal({
           <Form.Item
             name="longitude"
             label="经度"
-            rules={[{ required: true, message: "请在地图上选择点位" }]}
+            rules={[
+              { required: true, message: "请在地图上选择点位" },
+              { type: "number", min: -180, max: 180, message: "经度应在 -180 至 180 之间" },
+            ]}
           >
-            <InputNumber min={-180} max={180} precision={7} style={{ width: "100%" }} />
+            <InputNumber precision={7} style={{ width: "100%" }} />
           </Form.Item>
           <Form.Item
             name="latitude"
             label="纬度"
-            rules={[{ required: true, message: "请在地图上选择点位" }]}
+            rules={[
+              { required: true, message: "请在地图上选择点位" },
+              { type: "number", min: -90, max: 90, message: "纬度应在 -90 至 90 之间" },
+            ]}
           >
-            <InputNumber min={-90} max={90} precision={7} style={{ width: "100%" }} />
+            <InputNumber precision={7} style={{ width: "100%" }} />
           </Form.Item>
         </div>
 

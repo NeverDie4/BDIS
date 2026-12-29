@@ -2,6 +2,8 @@ package com.bdis.modules.collection.service.impl;
 
 import com.bdis.common.core.PageResult;
 import com.bdis.common.exception.BusinessException;
+import com.bdis.common.exception.DuplicateResourceException;
+import org.springframework.dao.DuplicateKeyException;
 import com.bdis.modules.collection.constant.HerbCollectionTaskStatusConstants;
 import com.bdis.modules.collection.dto.HerbCollectionTaskCreateRequest;
 import com.bdis.modules.collection.dto.HerbCollectionTaskMyQueryRequest;
@@ -83,7 +85,11 @@ public class HerbCollectionTaskServiceImpl implements HerbCollectionTaskService 
         entity.setVersion(0);
         entity.setCreatedBy(collectionAccessService.currentUserId());
         entity.setUpdatedBy(collectionAccessService.currentUserId());
-        herbCollectionTaskMapper.insert(entity);
+        try {
+            herbCollectionTaskMapper.insert(entity);
+        } catch (DuplicateKeyException conflict) {
+            throw new DuplicateResourceException("Task code already exists");
+        }
         return entity.getId() == null ? toVO(entity) : getById(entity.getId());
     }
 

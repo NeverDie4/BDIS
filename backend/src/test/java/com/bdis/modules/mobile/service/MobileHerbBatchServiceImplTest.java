@@ -54,6 +54,26 @@ class MobileHerbBatchServiceImplTest {
     @Mock private MobileBatchAutoIdentificationExecutor autoIdentificationExecutor;
     @Mock private GrowthRecordService growthRecordService;
 
+    @Test
+    void failedIdentificationRollsBackOnlyItsOwnItem() {
+        var batch = new HerbBatchEntity();
+        batch.setBatchStatus("collecting");
+        when(herbBatchMapper.selectById(1L)).thenReturn(batch);
+        var image = new com.bdis.modules.collection.vo.HerbBatchImageVO();
+        image.setImageId(12L);
+        when(herbBatchImageService.listByBatch(org.mockito.ArgumentMatchers.eq(1L), org.mockito.ArgumentMatchers.any()))
+                .thenReturn(java.util.List.of(image));
+        when(herbIdentificationService.identify(org.mockito.ArgumentMatchers.eq(12L), org.mockito.ArgumentMatchers.any()))
+                .thenThrow(new BusinessException("Atlas feature not found"));
+        var result = service.identifyMissingImages(1L);
+        assertThat(result.getFailCount()).isEqualTo(1);
+        assertThat(result.getSuccessCount()).isZero();
+        assertThat(result.getItems().get(0).getMessage()).isEqualTo("Atlas feature not found");
+        verify(transactions).rollback(org.mockito.ArgumentMatchers.any());
+    }
+
+    @Mock private org.springframework.transaction.PlatformTransactionManager transactions;
+
     @InjectMocks private MobileHerbBatchServiceImpl service;
 
     @Test

@@ -1,5 +1,6 @@
 package com.bdis.modules.collection.dto;
 
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 @Data
@@ -9,5 +10,5 @@ public class HerbBatchImageUpdateRequest {
 
     private Integer sortOrder;
 
-    private String remark;
+    @Size(max = 500) private String remark;
 }

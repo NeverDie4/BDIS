@@ -27,7 +27,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.ThreadLocalRandom;
+import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -387,7 +387,7 @@ public class HerbImageServiceImpl implements HerbImageService {
     }
 
     private String generateImageCode(LocalDateTime now) {
-        int random = ThreadLocalRandom.current().nextInt(1000, 10000);
+        String random = UUID.randomUUID().toString().replace("-", "").substring(0, 30);
         return "IMG_" + now.format(IMAGE_CODE_TIME_FORMAT) + "_" + random;
     }
 

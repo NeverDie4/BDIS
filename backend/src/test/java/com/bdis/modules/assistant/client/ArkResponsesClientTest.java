@@ -44,6 +44,28 @@ class ArkResponsesClientTest {
                 .hasMessageContaining("bad model");
     }
 
+    @Test
+    void timeoutAfterResponseHeadersIsReportedAsTimeout() throws Exception {
+        server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/api/v3/responses", exchange -> {
+            try (exchange) {
+                consumeRequest(exchange);
+                exchange.getResponseHeaders().add("Content-Type", "application/json");
+                exchange.sendResponseHeaders(200, 32);
+                exchange.getResponseBody().write('{');
+                exchange.getResponseBody().flush();
+                Thread.sleep(2200);
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+            }
+        });
+        server.start();
+        HerbAssistantProperties config = properties();
+        config.setTimeoutSeconds(1);
+        assertThatThrownBy(() -> ArkResponsesClient.chat(config, "system", "user"))
+                .isInstanceOf(BusinessException.class).hasMessage("AI 模型调用超时");
+    }
+
     private void startServer(int status, String body) throws IOException {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext(

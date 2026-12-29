@@ -129,6 +129,15 @@ class HerbBatchImageServiceTest {
     }
 
     @Test
+    void confirmedBatchRequiresReopeningBeforeBinding() {
+        when(herbBatchMapper.selectById(1L))
+                .thenReturn(activeBatch(HerbBatchStatusConstants.CONFIRMED));
+        assertThatThrownBy(() -> herbBatchImageService.bind(1L, bindRequest()))
+                .isInstanceOf(BusinessException.class).hasMessageContaining("confirmed");
+        org.mockito.Mockito.verifyNoInteractions(herbBatchImageMapper);
+    }
+
+    @Test
     void bindImageRejectsArchivedBatch() {
         when(herbBatchMapper.selectById(1L))
                 .thenReturn(activeBatch(HerbBatchStatusConstants.ARCHIVED));

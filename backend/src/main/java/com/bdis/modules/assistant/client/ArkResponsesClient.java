@@ -76,6 +76,9 @@ public final class ArkResponsesClient {
                     extractErrorMessage(exception.getResponseBodyAsString()));
             throw new BusinessException(buildStatusMessage(exception));
         } catch (RestClientException exception) {
+            if (hasCause(exception, SocketTimeoutException.class)) {
+                throw new BusinessException("AI 模型调用超时");
+            }
             LOGGER.warn(
                     "Ark Responses client error, endpoint={}, model={}, message={}",
                     endpoint,

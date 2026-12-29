@@ -59,3 +59,11 @@ test("分布地图在网格最小宽度之前切换响应式栏数", async () =>
     /@media \(max-width:\s*800px\)[\s\S]*?\.contentGrid\s*\{[^}]*grid-template-columns:\s*1fr/,
   );
 });
+test("经纬度越界保留输入值并通过表单规则阻止提交", async () => {
+  const source = await readSource("components/map/HerbPointFormModal.tsx");
+  for (const [name, limit] of [["longitude", 180], ["latitude", 90]]) {
+    const field = source.split(`name="${name}"`)[1].split("</Form.Item>")[0];
+    assert.match(field, new RegExp(`type: "number", min: -${limit}, max: ${limit}`));
+    assert.doesNotMatch(field, /<InputNumber[^>]*\b(min|max)=/);
+  }
+});

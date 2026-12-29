@@ -44,6 +44,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -65,6 +68,7 @@ public class MobileHerbBatchServiceImpl implements MobileHerbBatchService {
   private final HerbBatchStatusService herbBatchStatusService;
   private final MobileBatchAutoIdentificationExecutor autoIdentificationExecutor;
   private final GrowthRecordService growthRecordService;
+  private final TransactionTemplate imageTransaction;
   private AgentFieldDataEventPublisher agentEventPublisher;
 
   public MobileHerbBatchServiceImpl(
@@ -77,7 +81,8 @@ public class MobileHerbBatchServiceImpl implements MobileHerbBatchService {
       HerbBatchSummaryService herbBatchSummaryService,
       HerbBatchStatusService herbBatchStatusService,
       MobileBatchAutoIdentificationExecutor autoIdentificationExecutor,
-      GrowthRecordService growthRecordService) {
+      GrowthRecordService growthRecordService,
+      PlatformTransactionManager transactions) {
     this.herbBatchMapper = herbBatchMapper;
     this.herbBatchImageMapper = herbBatchImageMapper;
     this.herbCollectionTaskMapper = herbCollectionTaskMapper;
@@ -88,6 +93,8 @@ public class MobileHerbBatchServiceImpl implements MobileHerbBatchService {
     this.herbBatchStatusService = herbBatchStatusService;
     this.autoIdentificationExecutor = autoIdentificationExecutor;
     this.growthRecordService = growthRecordService;
+    this.imageTransaction = new TransactionTemplate(transactions);
+    this.imageTransaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
   }
 
   @Autowired(required = false)
@@ -157,7 +164,6 @@ public class MobileHerbBatchServiceImpl implements MobileHerbBatchService {
   }
 
   @Override
-  @Transactional
   public MobileIdentifyMissingResultVO identifyMissingImages(Long batchId) {
     HerbBatchEntity batch = getEditableBatch(batchId);
     HerbBatchImageQueryRequest query = new HerbBatchImageQueryRequest();
@@ -172,10 +178,13 @@ public class MobileHerbBatchServiceImpl implements MobileHerbBatchService {
       item.setImageId(image.getImageId());
       item.setBatchImageId(image.getId());
       try {
-        HerbIdentificationVO identification = identify(image.getImageId(), null);
-        HerbBatchImageEntity binding = getBoundBinding(batchId, image.getImageId());
-        updateBindingIdentification(binding, identification.getId());
-        publishRecognitionEvent(batch, image.getImageId());
+        HerbIdentificationVO identification = imageTransaction.execute(status -> {
+          HerbIdentificationVO result = identify(image.getImageId(), null);
+          HerbBatchImageEntity binding = getBoundBinding(batchId, image.getImageId());
+          updateBindingIdentification(binding, result.getId());
+          publishRecognitionEvent(batch, image.getImageId());
+          return result;
+        });
         item.setSuccess(true);
         item.setIdentificationResultId(identification.getId());
         item.setFinalSpeciesName(identification.getFinalSpeciesName());
