@@ -555,7 +555,8 @@ public class HerbAssistantServiceImpl implements HerbAssistantService {
         if (request == null || !StringUtils.hasText(request.getMessage())) {
             throw new BusinessException("消息不能为空");
         }
-        if (request.getMessage().length() > 1000) {
+        String message = request.getMessage();
+        if (message.codePointCount(0, message.length()) > 1000) {
             throw new BusinessException("消息长度不能超过1000字");
         }
     }

@@ -1,6 +1,7 @@
 package com.bdis.modules.growth.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.bdis.common.core.PageResult;
 import com.bdis.common.enums.ResultCodeEnum;
@@ -351,7 +352,7 @@ public class GrowthRecordServiceImpl implements GrowthRecordService {
     entity.setReviewStatus("submitted");
     entity.setSubmittedAt(LocalDateTime.now());
     entity.setUpdatedBy(SecurityUtils.currentUser().getUserId());
-    growthRecordMapper.updateById(entity);
+    transition(entity, before);
     publishAgentEvent(AgentFieldDataChangedEvent.Type.GROWTH_RECORD_SUBMITTED, entity);
     String action = "rejected".equals(before) ? "resubmit" : "submit";
     String eventType = "rejected".equals(before) ? "resubmitted" : "submitted";
@@ -1238,6 +1239,18 @@ public class GrowthRecordServiceImpl implements GrowthRecordService {
     return String.join(",", values);
   }
 
+  private void transition(GrowthRecordEntity entity, String previousStatus) {
+    int changed =
+        growthRecordMapper.update(
+            entity,
+            new LambdaUpdateWrapper<GrowthRecordEntity>()
+                .eq(GrowthRecordEntity::getId, entity.getId())
+                .eq(GrowthRecordEntity::getReviewStatus, previousStatus));
+    if (changed != 1) {
+      throw new BusinessException(ResultCodeEnum.CONFLICT, "记录已变更，请刷新后重试");
+    }
+  }
+
   private GrowthRecordVO review(Long id, String decision, String comment) {
     GrowthRecordEntity entity = requireRecord(id);
     requireAccess(entity);
@@ -1251,7 +1264,7 @@ public class GrowthRecordServiceImpl implements GrowthRecordService {
     entity.setReviewStatus(decision);
     entity.setReviewedAt(LocalDateTime.now());
     entity.setUpdatedBy(SecurityUtils.currentUser().getUserId());
-    growthRecordMapper.updateById(entity);
+    transition(entity, before);
     String action = "approved".equals(decision) ? "approve" : "reject";
     String title = "approved".equals(decision) ? "审核通过" : "审核驳回";
     String defaultComment = "approved".equals(decision) ? "审核通过" : "审核驳回";

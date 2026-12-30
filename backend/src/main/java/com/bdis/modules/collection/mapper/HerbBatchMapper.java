@@ -14,6 +14,10 @@ public interface HerbBatchMapper {
 
     int updateById(HerbBatchEntity batch);
 
+    @org.apache.ibatis.annotations.Select(
+            "SELECT id FROM herb_batch WHERE id = #{id} AND is_deleted = 0 FOR UPDATE")
+    Long lockBatchForImageBinding(@Param("id") Long id);
+
     HerbBatchEntity selectById(@Param("id") Long id);
 
     HerbBatchVO selectDetailById(@Param("id") Long id);

@@ -11,7 +11,16 @@ public class MapPointQuery {
 
     private String district;
 
+    private Long herbId;
+
     private Long speciesId;
+
+    public Long getSpeciesId() {
+        if (speciesId != null && herbId != null && !speciesId.equals(herbId)) {
+            throw new com.bdis.common.exception.BusinessException("herbId and speciesId must match");
+        }
+        return speciesId == null ? herbId : speciesId;
+    }
 
     private Long baseId;
 

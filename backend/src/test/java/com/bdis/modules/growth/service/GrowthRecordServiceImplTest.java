@@ -90,6 +90,7 @@ class GrowthRecordServiceImplTest {
 
     @BeforeEach
     void setUp() {
+        lenient().when(growthRecordMapper.update(any(GrowthRecordEntity.class), any())).thenReturn(1);
         service =
                 new GrowthRecordServiceImpl(
                         growthRecordMapper,

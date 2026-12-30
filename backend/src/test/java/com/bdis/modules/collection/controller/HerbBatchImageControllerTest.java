@@ -69,6 +69,24 @@ class HerbBatchImageControllerTest {
                 .andExpect(jsonPath("$.data.isPrimary").value(1));
     }
 
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(ints = {500, 501})
+    void checkBindRemarkLength(int length) throws Exception {
+        mockMvc.perform(post("/herb/batch/1/image").contentType("application/json")
+                        .content("{\"imageId\":12,\"remark\":\"" + "x".repeat(length) + "\"}"))
+                .andExpect(status().is(length == 500 ? 200 : 400));
+        if (length > 500) org.mockito.Mockito.verifyNoInteractions(herbBatchImageService);
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(ints = {500, 501})
+    void checkUpdateRemarkLength(int length) throws Exception {
+        mockMvc.perform(put("/herb/batch/1/image/12").contentType("application/json")
+                        .content("{\"remark\":\"" + "x".repeat(length) + "\"}"))
+                .andExpect(status().is(length == 500 ? 200 : 400));
+        if (length > 500) org.mockito.Mockito.verifyNoInteractions(herbBatchImageService);
+    }
+
     private HerbBatchImageVO activeVO() {
         HerbBatchImageVO vo = new HerbBatchImageVO();
         vo.setId(1L);

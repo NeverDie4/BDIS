@@ -35,6 +35,7 @@ import java.util.List;
 import java.util.Set;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 import org.springframework.util.StringUtils;
@@ -71,10 +72,10 @@ public class HerbBatchImageServiceImpl implements HerbBatchImageService {
   }
 
   @Override
-  @Transactional
+  @Transactional(isolation = Isolation.READ_COMMITTED)
   public HerbBatchImageVO bind(Long batchId, HerbBatchImageBindRequest request) {
     validateRequest(request);
-    HerbBatchEntity batch = getEditableBatch(batchId);
+    HerbBatchEntity batch = getBindingBatch(batchId);
     HerbBatchImageEntity entity = buildBinding(batch.getId(), request, true);
     if (entity.getIsPrimary() != null && entity.getIsPrimary() == 1) {
       herbBatchImageMapper.clearPrimaryByBatchId(batch.getId());
@@ -86,10 +87,10 @@ public class HerbBatchImageServiceImpl implements HerbBatchImageService {
   }
 
   @Override
-  @Transactional
+  @Transactional(isolation = Isolation.READ_COMMITTED)
   public HerbBatchImageBindResultVO batchBind(
       Long batchId, HerbBatchImageBatchBindRequest request) {
-    HerbBatchEntity batch = getEditableBatch(batchId);
+    HerbBatchEntity batch = getBindingBatch(batchId);
     if (request == null || CollectionUtils.isEmpty(request.getImages())) {
       throw new BusinessException("Images are required");
     }
@@ -304,6 +305,16 @@ public class HerbBatchImageServiceImpl implements HerbBatchImageService {
     HerbBatchEntity batch = herbBatchMapper.selectById(batchId);
     if (batch == null) {
       throw new BusinessException("Batch not found");
+    }
+    return batch;
+  }
+
+  private HerbBatchEntity getBindingBatch(Long batchId) {
+    // Serialize writers for one batch without locking empty index gaps across batches.
+    herbBatchMapper.lockBatchForImageBinding(batchId);
+    HerbBatchEntity batch = getEditableBatch(batchId);
+    if (HerbBatchStatusConstants.CONFIRMED.equals(batch.getBatchStatus())) {
+      throw new BusinessException("Reopen a confirmed batch before binding images");
     }
     return batch;
   }

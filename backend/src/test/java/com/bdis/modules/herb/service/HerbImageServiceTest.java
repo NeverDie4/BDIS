@@ -88,6 +88,18 @@ class HerbImageServiceTest {
     }
 
     @Test
+    void imageNumbersRemainUniqueWithinOneSecond() {
+        var instant = java.time.LocalDateTime.of(2026, 12, 1, 12, 0);
+        var numbers = new java.util.HashSet<String>();
+        for (int i = 0; i < 9001; i++) {
+            String number = org.springframework.test.util.ReflectionTestUtils.invokeMethod(
+                    herbImageService, "generateImageCode", instant);
+            assertThat(number).startsWith("IMG_").hasSizeLessThanOrEqualTo(50);
+            assertThat(numbers.add(number)).as("duplicate %s", number).isTrue();
+        }
+    }
+
+    @Test
     void uploadImageSavesFileAndInsertsUploadedRecord() {
         HerbImageUploadRequest request = new HerbImageUploadRequest();
         request.setSpeciesId(1L);

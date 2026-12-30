@@ -75,6 +75,15 @@ class HerbCollectionTaskServiceTest {
     }
 
     @Test
+    void rejectTaskCodeTakenAfterLookup() {
+        HerbCollectionTaskCreateRequest request = createRequest();
+        when(herbCollectionTaskMapper.insert(org.mockito.ArgumentMatchers.any(HerbCollectionTaskEntity.class)))
+                .thenThrow(new org.springframework.dao.DuplicateKeyException("uk_herb_collection_task_task_code"));
+        assertThatThrownBy(() -> herbCollectionTaskService.create(request))
+                .isInstanceOf(BusinessException.class).hasMessageContaining("Task code already exists");
+    }
+
+    @Test
     void createTaskRejectsDuplicateTaskCode() {
         HerbCollectionTaskCreateRequest request = createRequest();
         when(herbCollectionTaskMapper.selectByTaskCode("TASK_20260710_001"))

@@ -2,6 +2,8 @@ package com.bdis.modules.herb.service.impl;
 
 import com.bdis.common.core.PageResult;
 import com.bdis.common.exception.BusinessException;
+import com.bdis.common.exception.DuplicateResourceException;
+import org.springframework.dao.DuplicateKeyException;
 import com.bdis.common.utils.CurrentUserUtils;
 import com.bdis.modules.dictionary.support.DictionaryReferenceValidator;
 import com.bdis.modules.herb.dto.HerbSpeciesCreateRequest;
@@ -39,6 +41,10 @@ public class HerbSpeciesServiceImpl implements HerbSpeciesService {
     @Transactional
     public HerbSpeciesVO create(HerbSpeciesCreateRequest request) {
         validateCreateRequest(request);
+        String code = request.getHerbCode();
+        if (code.codePointCount(0, code.length()) > 50) {
+            throw new BusinessException("Herb code exceeds 50 characters");
+        }
         dictionaryReferenceValidator.validateIfConfigured(
                 "herb_category", request.getCategory(), "药材分类");
         if (herbSpeciesMapper.selectByHerbCode(request.getHerbCode()) != null) {
@@ -61,7 +67,11 @@ public class HerbSpeciesServiceImpl implements HerbSpeciesService {
         entity.setCreatedBy(CurrentUserUtils.currentUserId());
         entity.setUpdatedBy(CurrentUserUtils.currentUserId());
         entity.setIsDeleted(0);
-        herbSpeciesMapper.insertSpecies(entity);
+        try {
+            herbSpeciesMapper.insertSpecies(entity);
+        } catch (DuplicateKeyException conflict) {
+            throw new DuplicateResourceException("Herb code already exists");
+        }
         if (StringUtils.hasText(request.getCoverImageUrl())) {
             entity.setCoverImageUrl(
                     coverFileService.replaceCover(

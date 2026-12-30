@@ -56,6 +56,15 @@ class MapPointServiceImplTest {
                         mapPointMapper, herbMapper, mapCoverFileService, authorizationService);
     }
 
+    @Test
+    void documentedHerbIdReachesSpeciesFilter() {
+        MapPointQuery query = new MapPointQuery();
+        var binder = new org.springframework.validation.DataBinder(query);
+        binder.bind(new org.springframework.beans.MutablePropertyValues(java.util.Map.of("herbId", "1")));
+        service.listMapPoints(query);
+        verify(mapPointMapper).selectMapPoints(null, null, 1L, null, false);
+    }
+
     @AfterEach
     void tearDown() {
         SecurityContextHolder.clearContext();

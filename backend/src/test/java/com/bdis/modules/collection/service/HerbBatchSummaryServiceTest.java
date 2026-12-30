@@ -150,6 +150,18 @@ class HerbBatchSummaryServiceTest {
     }
 
     @Test
+    void confirmRejectsDraftBeforeSavingEvaluation() {
+        HerbBatchConfirmRequest request = new HerbBatchConfirmRequest();
+        request.setFinalSpeciesName("党参");
+        request.setQualityLevel("good");
+        when(herbBatchMapper.selectById(1L)).thenReturn(activeBatch(HerbBatchStatusConstants.DRAFT));
+        assertThatThrownBy(() -> herbBatchSummaryService.confirm(1L, request))
+                .isInstanceOf(BusinessException.class).hasMessageContaining("review");
+        org.mockito.Mockito.verify(herbBatchMapper, org.mockito.Mockito.never())
+                .updateStatisticsById(org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
     void confirmRejectsCancelledBatch() {
         HerbBatchConfirmRequest request = new HerbBatchConfirmRequest();
         when(herbBatchMapper.selectById(1L))
